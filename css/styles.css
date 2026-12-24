@@ -12,16 +12,16 @@
   --escuro-2:#1B1713;
   --sobre-escuro:#F5F3EE;
   --sobre-escuro-2:#C9C0B0;
-  --laranja:#F59100;
-  --laranja-h:#DB8000;
-  --laranja-texto:#8F4B00;
+  --laranja:#FDC410;
+  --laranja-h:#E9B200;
+  --laranja-texto:#9A2F0A;
   --linha:#D6CFC0;
   --linha-escura:#2F2923;
   --campo:#7D7260;
   --sucesso:#2F6B3A;
   --erro:#A12A1B;
   --foco:#14110E;
-  --foco-escuro:#FFC76B;
+  --foco-escuro:#FDC410;
   --raio-s:8px;
   --raio-m:14px;
   --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:72px;
@@ -532,3 +532,30 @@ p{text-wrap:pretty}
 @media (min-width:960px) and (max-width:1099px){.cabecalho .container{column-gap:20px}.cabecalho .btn{padding-inline:12px}.cabecalho nav ul{gap:0}.cabecalho nav a{padding-inline:8px}}
 .rodape{border-top:1px solid var(--linha-escura)}
 
+
+.marca img{display:block;height:46px;width:auto;border:0;border-radius:0;background:none;object-fit:contain}
+img.rodape-marca{display:block;width:min(290px,80%);height:auto}
+.nav a::after{background:#E5420C}
+.abertura{display:none}
+.abrir .abertura{display:grid;place-items:center;position:fixed;inset:0;z-index:999;overflow:hidden;background:#FDC410;cursor:pointer;animation:ab-sobe .5s cubic-bezier(.7,0,.25,1) 1.45s forwards}
+.abertura svg{display:none;width:min(92vw,620px);height:auto;overflow:visible}
+[data-ab="1"] .ab-v1,[data-ab="2"] .ab-v2,[data-ab="3"] .ab-v3,[data-ab="4"] .ab-v4{display:block}
+.ab-queijo{transform-box:fill-box;transform-origin:50% 100%;animation:ab-pula .45s cubic-bezier(.3,1.5,.5,1) both}
+.ab-mao{animation:ab-da-esquerda .55s cubic-bezier(.2,.8,.2,1) .3s both}
+.ab-leva{animation:ab-sai-esquerda .55s cubic-bezier(.6,-.25,.7,1) .98s forwards}
+.ab-v2 .ab-chega{animation:ab-de-cima .7s cubic-bezier(.25,1.25,.4,1) both}
+.ab-v2 .ab-leva{animation:ab-sai-cima .5s cubic-bezier(.6,-.3,.7,1) 1.02s forwards}
+.ab-v3 .ab-chega{animation:ab-da-direita .7s cubic-bezier(.25,1.2,.4,1) both}
+.ab-v3 .ab-leva{animation:ab-sai-direita .55s cubic-bezier(.6,-.25,.7,1) .98s forwards}
+.ab-v4 .ab-chega{animation:ab-da-esquerda .6s cubic-bezier(.2,.8,.2,1) both,ab-passa .25s ease-in-out .65s forwards}
+.ab-v4 .ab-outra{animation:ab-da-direita .6s cubic-bezier(.2,.8,.2,1) .08s both}
+.ab-v4 .ab-leva{animation:ab-sai-direita .55s cubic-bezier(.6,-.2,.7,1) .98s forwards}
+@keyframes ab-pula{from{transform:scale(0)}to{transform:scale(1)}}
+@keyframes ab-da-esquerda{from{transform:translateX(-3600px)}to{transform:translateX(0)}}
+@keyframes ab-da-direita{from{transform:translateX(3600px)}to{transform:translateX(0)}}
+@keyframes ab-de-cima{from{transform:translateY(-3600px)}to{transform:translateY(0)}}
+@keyframes ab-passa{to{transform:translateX(130px)}}
+@keyframes ab-sai-esquerda{to{transform:translateX(-3600px)}}
+@keyframes ab-sai-direita{to{transform:translateX(3600px)}}
+@keyframes ab-sai-cima{to{transform:translateY(-3800px)}}
+@keyframes ab-sobe{to{transform:translateY(-100%);visibility:hidden}}
