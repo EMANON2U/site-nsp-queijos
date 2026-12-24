@@ -256,13 +256,13 @@
         <input type="hidden" name="form-name" value="cotacao">
         <p class="armadilha" aria-hidden="true"><label>Não preencha este campo <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
         <h3>Conte o que você precisa</h3>
-        <div class="campo"><label for="c-nome">Seu nome</label><input id="c-nome" name="nome" autocomplete="name" aria-describedby="erro-nome"><p class="erro" role="alert" id="erro-nome"></p></div>
-        <div class="campo"><label for="c-estab">Nome do estabelecimento (opcional)</label><input id="c-estab" name="estab" autocomplete="organization"></div>
-        <div class="campo"><label for="c-fone">WhatsApp com DDD</label><input id="c-fone" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 91234-5678" aria-describedby="erro-fone"><p class="erro" role="alert" id="erro-fone"></p></div>
-        <div class="campo"><label for="c-entrega">Cidade ou bairro da entrega (opcional)</label><input id="c-entrega" name="entrega" autocomplete="address-level2" aria-describedby="dica-entrega"><p class="dica" id="dica-entrega">Atendemos a capital, o ABC, o interior e o litoral paulista.</p></div>
+        <div class="campo"><label for="c-nome">Seu nome</label><input id="c-nome" maxlength="80" name="nome" autocomplete="name" aria-describedby="erro-nome"><p class="erro" role="alert" id="erro-nome"></p></div>
+        <div class="campo"><label for="c-estab">Nome do estabelecimento (opcional)</label><input id="c-estab" maxlength="100" name="estab" autocomplete="organization"></div>
+        <div class="campo"><label for="c-fone">WhatsApp com DDD</label><input id="c-fone" maxlength="20" name="whatsapp" type="tel" inputmode="tel" autocomplete="tel" placeholder="11 91234-5678" aria-describedby="erro-fone"><p class="erro" role="alert" id="erro-fone"></p></div>
+        <div class="campo"><label for="c-entrega">Cidade ou bairro da entrega (opcional)</label><input id="c-entrega" maxlength="100" name="entrega" autocomplete="address-level2" aria-describedby="dica-entrega"><p class="dica" id="dica-entrega">Atendemos a capital, o ABC, o interior e o litoral paulista.</p></div>
         <div class="itens-form" id="itens-form"></div>
         <textarea name="itens" id="itens-campo" hidden></textarea>
-        <div class="campo"><label for="c-msg">O que a sua cozinha precisa?</label><textarea id="c-msg" name="mensagem"></textarea></div>
+        <div class="campo"><label for="c-msg">O que a sua cozinha precisa?</label><textarea id="c-msg" maxlength="800" name="mensagem"></textarea></div>
         <div class="acoes-form">
           <button type="submit" class="btn btn-primario">Enviar mensagem</button>
         </div>
@@ -302,10 +302,10 @@
     <div class="lista-corpo">
       <div id="lista-itens"></div>
       <div class="lista-campos" id="lista-campos">
-        <div class="campo"><label for="l-estab">Nome do estabelecimento (opcional)</label><input id="l-estab" name="estabelecimento" autocomplete="organization"></div>
-        <div class="campo"><label for="l-resp">Seu nome</label><input id="l-resp" name="responsavel" autocomplete="name" aria-describedby="erro-resp"><p class="erro" role="alert" id="erro-resp"></p></div>
-        <div class="campo"><label for="l-entrega">Cidade ou bairro da entrega (opcional)</label><input id="l-entrega" name="entrega" autocomplete="address-level2"></div>
-        <div class="campo"><label for="l-obs">Peso ou embalagem (opcional)</label><textarea id="l-obs" name="obs" placeholder="Ex.: peças inteiras, 5 kg, caixa fechada"></textarea></div>
+        <div class="campo"><label for="l-estab">Nome do estabelecimento (opcional)</label><input id="l-estab" maxlength="100" name="estabelecimento" autocomplete="organization"></div>
+        <div class="campo"><label for="l-resp">Seu nome</label><input id="l-resp" maxlength="80" name="responsavel" autocomplete="name" aria-describedby="erro-resp"><p class="erro" role="alert" id="erro-resp"></p></div>
+        <div class="campo"><label for="l-entrega">Cidade ou bairro da entrega (opcional)</label><input id="l-entrega" maxlength="100" name="entrega" autocomplete="address-level2"></div>
+        <div class="campo"><label for="l-obs">Peso ou embalagem (opcional)</label><textarea id="l-obs" maxlength="500" name="obs" placeholder="Ex.: peças inteiras, 5 kg, caixa fechada"></textarea></div>
       </div>
     </div>
     <div class="toast toast-dlg" id="toast-dlg" hidden><span id="toast-dlg-txt"></span><button type="button" class="toast-btn" data-desfazer>Desfazer</button></div>

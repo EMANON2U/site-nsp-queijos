@@ -60,7 +60,7 @@
   }
 
   function linkWa(texto) {
-    return "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(texto);
+    return "https://wa.me/" + C.whatsapp + "?text=" + encodeURIComponent(texto.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|([\uD800-\uDBFF][\uDC00-\uDFFF])|[\uDC00-\uDFFF]/g, function (m, par) { return par || "\uFFFD"; }));
   }
 
   function abrirWa(texto) {
@@ -572,11 +572,14 @@
 
   var pares = [["l-estab", "c-estab", "estab"], ["l-resp", "c-nome", "nome"], ["l-entrega", "c-entrega", "entrega"]];
   var contato = {};
-  try { contato = JSON.parse(localStorage.getItem(CHAVE_CONTATO)) || {}; } catch (e) {}
+  try {
+    var salvo = JSON.parse(localStorage.getItem(CHAVE_CONTATO));
+    if (salvo && typeof salvo === "object" && !Array.isArray(salvo)) contato = salvo;
+  } catch (e) {}
   pares.forEach(function (p) {
     var a = document.getElementById(p[0]);
     var b = document.getElementById(p[1]);
-    if (contato[p[2]]) { a.value = contato[p[2]]; b.value = contato[p[2]]; }
+    if (typeof contato[p[2]] === "string") { a.value = contato[p[2]]; b.value = contato[p[2]]; }
     [a, b].forEach(function (campo) {
       campo.addEventListener("input", function () {
         var outro = campo === a ? b : a;
