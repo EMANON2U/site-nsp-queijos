@@ -33,4 +33,4 @@ Para ver no computador, sirva a pasta com `python -m http.server` e abra `http:/
 
 ## Direitos
 
-Textos, logotipos, marcas e fotos de produtos pertencem aos seus donos. A foto do topo é de banco de imagens em domínio público (CC0) e a foto da seção "A NSP" foi gerada por IA. Nada aqui pode ser reutilizado sem autorização.
+Textos, logotipos, marcas e fotos de produtos pertencem aos seus donos. A foto do topo é do banco Freepik, usada sob a licença do banco, e a foto da seção "A NSP" foi gerada por IA. Nada aqui pode ser reutilizado sem autorização.

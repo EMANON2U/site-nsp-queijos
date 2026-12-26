@@ -4,30 +4,36 @@
   var C = window.NSP;
   var CHAVE = "nsp-lista-v1";
   var CHAVE_CONTATO = "nsp-contato-v1";
+  var MAXIMO = 99;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
+  var anima = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var curva = "cubic-bezier(.22,1,.36,1)";
+
+  var itens = $$(".item");
   var produtos = Object.create(null);
-  $$(".item").forEach(function (li) {
+  itens.forEach(function (li) {
+    var nome = $("h3", li).textContent.trim();
     produtos[li.dataset.id] = {
-      id: li.dataset.id,
-      nome: $("h3", li).textContent.trim(),
-      img: $("img", li).getAttribute("src")
+      nome: nome,
+      img: $("img", li).getAttribute("src"),
+      busca: normalizar([nome, $(".item-desc", li).textContent, $(".item-ideal", li).lastChild.textContent.trim()].join(" "))
     };
   });
-  var totalProdutos = Object.keys(produtos).length;
+  var botaoAdicionar = $(".item-acao").innerHTML;
+
+  function normalizar(t) {
+    return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+
+  function pulsar(el) {
+    el.classList.remove("pulo");
+    void el.offsetWidth;
+    el.classList.add("pulo");
+  }
 
   var lista = carregar();
-  var desfazerLista = null;
-  var timerToast = null;
-  var assinaturaDialogo = "";
-  var reduzido = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var anima = !reduzido && typeof Element.prototype.animate === "function";
-  var curva = "cubic-bezier(.22,1,.36,1)";
-  var heroVisivel = false;
-  var digitando = false;
-  var timerDigitando = null;
-  var barraEl = document.querySelector(".barra-mobile");
 
   function carregar() {
     var limpo = {};
@@ -36,7 +42,7 @@
       if (bruto && typeof bruto === "object") {
         Object.keys(bruto).forEach(function (id) {
           var q = parseInt(bruto[id], 10);
-          if (produtos[id] && q > 0) limpo[id] = Math.min(q, 99);
+          if (produtos[id] && q > 0) limpo[id] = Math.min(q, MAXIMO);
         });
       }
     } catch (e) {}
@@ -55,8 +61,10 @@
     return n + (n === 1 ? " queijo" : " queijos");
   }
 
-  function dominio() {
-    return C.dominio.replace("https://", "").replace(/\/$/, "");
+  function linhasItens() {
+    return Object.keys(lista).map(function (id) {
+      return "• " + lista[id] + " × " + produtos[id].nome;
+    });
   }
 
   function linkWa(texto) {
@@ -70,24 +78,32 @@
     return url;
   }
 
-  function linhasItens() {
-    return Object.keys(lista).map(function (id) {
-      return "• " + lista[id] + " × " + produtos[id].nome;
-    });
+  function linkNovaAba(url, rotulo) {
+    return '<a href="' + url + '" target="_blank" rel="noopener">' + rotulo + "</a>";
   }
 
-  $$("[data-wa]").forEach(function (a) {
-    a.href = linkWa(a.dataset.msg || "Olá, NSP! Vim pelo site e gostaria de falar com a equipe.");
-  });
+  function selo() {
+    return '<img class="selo" src="assets/img/marca/queijo.svg" alt="" width="96" height="96">';
+  }
+
+  function avisar(caixa, estado, conteudo) {
+    caixa.className = estado ? "nota " + estado : "nota";
+    caixa.innerHTML = conteudo;
+  }
+
+  function avisarAberto(caixa, oQue, url) {
+    avisar(caixa, "sucesso", selo() + "Abrimos o WhatsApp com a sua " + oQue + ".<br>Se não abriu, " + linkNovaAba(url, "toque aqui") + ".");
+  }
 
   $$('a[target="_blank"], a[data-wa]').forEach(function (a) {
+    var zap = a.hasAttribute("data-wa");
     a.target = "_blank";
     a.rel = "noopener";
     var aviso = document.createElement("span");
     aviso.className = "visualmente-oculto";
-    aviso.textContent = a.hasAttribute("data-wa") ? " (abre o WhatsApp em nova aba)" : " (abre em nova aba)";
+    aviso.textContent = zap ? " (abre o WhatsApp em nova aba)" : " (abre em nova aba)";
     a.appendChild(aviso);
-    a.title = a.hasAttribute("data-wa") ? "Abre o WhatsApp em outra aba" : "Abre em outra aba";
+    a.title = zap ? "Abre o WhatsApp em outra aba" : "Abre em outra aba";
   });
 
   var dlg = $("#lista");
@@ -97,12 +113,17 @@
   var avisoLista = $("#aviso-lista");
   var barraLista = $("#barra-lista");
   var barraWa = $("#barra-wa");
+  var botaoCabecalho = $(".cabecalho .btn-lista");
+  var contadorCabecalho = $(".cabecalho .contador");
   var anuncio = $("#anuncio");
 
   function anunciar(texto) {
     anuncio.textContent = "";
     setTimeout(function () { anuncio.textContent = texto; }, 30);
   }
+
+  var desfazerLista = null;
+  var timerToast = null;
 
   function esconderToast() {
     clearTimeout(timerToast);
@@ -136,15 +157,16 @@
 
   function definir(id, q) {
     var antes = copiaLista();
-    q = Math.max(0, Math.min(99, isNaN(q) ? 0 : q));
+    var nome = produtos[id].nome;
+    q = Math.max(0, Math.min(MAXIMO, q));
     if (q === 0) delete lista[id]; else lista[id] = q;
     salvar();
-    pintar(id);
+    pintar(true);
     if (q === 0 && antes[id]) {
-      mostrarToast(produtos[id].nome + " removido da lista.", antes);
-      anunciar(produtos[id].nome + " removido da lista. Há um botão para desfazer.");
+      mostrarToast(nome + " removido da lista.", antes);
+      anunciar(nome + " removido da lista. Há um botão para desfazer.");
     } else {
-      anunciar(q + " × " + produtos[id].nome + " na lista.");
+      anunciar(q + " × " + nome + " na lista.");
     }
   }
 
@@ -154,8 +176,21 @@
     lista = {};
     salvar();
     pintar(true);
-    mostrarToast(motivo || "Lista esvaziada.", antes);
-    anunciar((motivo || "Lista esvaziada.") + " Há um botão para desfazer.");
+    mostrarToast(motivo, antes);
+    anunciar(motivo + " Há um botão para desfazer.");
+  }
+
+  var ACOES = {
+    add: function () { return 1; },
+    mais: function (q) { return q + 1; },
+    menos: function (q) { return q - 1; },
+    remover: function () { return 0; }
+  };
+
+  function aplicar(acao, id) {
+    var q = ACOES[acao](lista[id] || 0);
+    definir(id, q);
+    return q > 0;
   }
 
   function ic(nome) {
@@ -165,67 +200,41 @@
   function passoHtml(nome, q) {
     return '<div class="passo" role="group" aria-label="Quantidade de ' + nome + '">' +
       '<button type="button" data-acao="menos" aria-label="Diminuir ' + nome + '">' + ic("minus") + '</button>' +
-      '<input type="number" class="qtd" min="0" max="99" inputmode="numeric" value="' + q + '" aria-label="Quantidade de ' + nome + '">' +
+      '<input type="number" class="qtd" min="0" max="' + MAXIMO + '" inputmode="numeric" value="' + q + '" aria-label="Quantidade de ' + nome + '">' +
       '<button type="button" data-acao="mais" aria-label="Aumentar ' + nome + '">' + ic("plus") + '</button></div>';
   }
 
-  function pintar(idAlterado) {
-    $$(".item").forEach(function (li) {
+  function pintar(mudou) {
+    itens.forEach(function (li) {
       var id = li.dataset.id;
       var q = lista[id] || 0;
       var area = $(".item-acao", li);
-      var nome = produtos[id].nome;
       var campo = $(".qtd", area);
       if (q === 0) {
-        if (!$(".add", area)) area.innerHTML = '<button type="button" class="add" data-acao="add">Adicionar à lista</button>';
+        if (!$(".add", area)) area.innerHTML = botaoAdicionar;
       } else if (campo) {
         campo.value = q;
       } else {
-        area.innerHTML = passoHtml(nome, q) + '<span class="na-lista">Na lista</span>';
+        area.innerHTML = passoHtml(produtos[id].nome, q) + '<span class="na-lista">Na lista</span>';
       }
     });
 
     var n = nQueijos();
-    $$(".btn-lista").forEach(function (b) {
-      b.setAttribute("aria-label", "Lista de pedido, " + rotuloQueijos(n));
-    });
-    $$(".contador").forEach(function (c) {
-      c.textContent = n;
-      if (idAlterado) {
-        c.classList.remove("pulo");
-        void c.offsetWidth;
-        c.classList.add("pulo");
-      }
-    });
+    botaoCabecalho.setAttribute("aria-label", "Lista de pedido, " + rotuloQueijos(n));
+    contadorCabecalho.textContent = n;
+    if (mudou) pulsar(contadorCabecalho);
 
     var barraMudou = barraLista.hidden === (n > 0);
-    if (n > 0) {
-      barraLista.hidden = false;
-      barraWa.hidden = true;
-      $("span", barraLista).textContent = "Enviar lista (" + rotuloQueijos(n) + ")";
-    } else {
-      barraLista.hidden = true;
-      barraWa.hidden = false;
-    }
+    barraLista.hidden = n === 0;
+    barraWa.hidden = n > 0;
+    if (n > 0) $("span", barraLista).textContent = "Enviar lista (" + rotuloQueijos(n) + ")";
     atualizarBarra();
-    if (idAlterado && barraMudou && anima) {
+    if (mudou && barraMudou && anima) {
       (n > 0 ? barraLista : barraWa).animate([{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: curva });
     }
 
     pintarDialogo();
-    pintarItensForm();
-  }
-
-  function pintarItensForm() {
-    var caixa = $("#itens-form");
-    var campo = $("#itens-campo");
-    var linhas = linhasItens();
-    campo.value = linhas.join("\n");
-    if (!linhas.length) {
-      caixa.innerHTML = 'Nenhum queijo na lista. <a href="#catalogo">Escolha no catálogo</a> para incluir na cotação.';
-    } else {
-      caixa.innerHTML = "<strong>Itens da sua lista</strong><ul>" + linhas.map(function (l) { return "<li>" + l + "</li>"; }).join("") + "</ul>";
-    }
+    $("#itens-campo").value = linhasItens().join("\n");
   }
 
   function pintarDialogo() {
@@ -255,9 +264,10 @@
     c.style.top = velho.caixa.top + "px";
     c.style.width = velho.caixa.width + "px";
     dlg.appendChild(c);
-    var fim = function () { c.remove(); };
-    c.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(110%)", opacity: 0 }], { duration: 280, easing: "ease-in", fill: "forwards" }).onfinish = fim;
+    c.animate([{ transform: "none", opacity: 1 }, { transform: "translateX(110%)", opacity: 0 }], { duration: 280, easing: "ease-in", fill: "forwards" }).onfinish = function () { c.remove(); };
   }
+
+  var assinaturaDialogo = "";
 
   function renderDialogo() {
     var ids = Object.keys(lista);
@@ -266,17 +276,16 @@
     enviarLista.hidden = vazia;
     $("#nota-lista").hidden = vazia;
     var assinatura = ids.join(",");
-    if (!vazia && assinatura === assinaturaDialogo && $(".lista-ul", corpoLista)) {
+    if (!vazia && assinatura === assinaturaDialogo) {
       ids.forEach(function (id) {
-        var campo = $('.lista-item[data-id="' + id + '"] .qtd', corpoLista);
-        if (campo) campo.value = lista[id];
+        $('.lista-item[data-id="' + id + '"] .qtd', corpoLista).value = lista[id];
       });
       return;
     }
     assinaturaDialogo = assinatura;
     if (vazia) {
       corpoLista.innerHTML =
-        '<div class="lista-vazia"><p>Sua lista está vazia. Escolha os queijos no catálogo e eles aparecem aqui.</p>' +
+        '<div class="lista-vazia">' + selo() + '<p>Sua lista está vazia. Escolha os queijos no catálogo e eles aparecem aqui.</p>' +
         '<button type="button" class="btn btn-primario" data-acao="ver-catalogo">Ver o catálogo</button></div>';
       return;
     }
@@ -289,39 +298,60 @@
     }).join("") + '</ul><button type="button" class="remover limpar" data-acao="limpar">Esvaziar lista</button>';
   }
 
-  function mensagemLista() {
-    var f = $("#lista-form");
-    var partes = [
-      "Olá, NSP! Quero preço e prazo de entrega destes itens:",
-      linhasItens().join("\n"),
-      ""
-    ];
-    if (f.estabelecimento.value.trim()) partes.push("Estabelecimento: " + f.estabelecimento.value.trim());
-    partes.push("Responsável: " + f.responsavel.value.trim());
-    if (f.entrega.value.trim()) partes.push("Entrega em: " + f.entrega.value.trim());
-    if (f.obs.value.trim()) partes.push("Sobre as quantidades: " + f.obs.value.trim());
-    partes.push("Por favor, confirmem o peso e a embalagem de cada item.", "", "Enviado pelo site " + dominio());
-    return partes.join("\n");
+  function marcarInvalida(campo) {
+    campo.classList.add("invalida");
+    setTimeout(function () { campo.classList.remove("invalida"); }, 2000);
   }
 
-  function telefoneValido(v) {
-    var d = v.replace(/\D/g, "");
-    return d.length >= 10 && d.length <= 13;
+  function tratarQtd(e) {
+    var inp = e.target.closest("input.qtd");
+    if (!inp) return;
+    var id = inp.closest("[data-id]").dataset.id;
+    var atual = lista[id] || 0;
+    var bruto = inp.value.trim();
+    var num = Number(bruto);
+    if (bruto === "" || isNaN(num) || num < 0) {
+      inp.value = atual;
+      marcarInvalida(inp);
+      anunciar("Quantidade inválida. Mantive " + atual + ".");
+      return;
+    }
+    num = Math.floor(num);
+    if (num > MAXIMO) {
+      num = MAXIMO;
+      marcarInvalida(inp);
+      anunciar("O máximo é " + MAXIMO + " por queijo.");
+    }
+    if (num === atual) inp.value = atual;
+    else definir(id, num);
   }
 
-  function validar(form, regras) {
-    var primeiro = null;
-    regras.forEach(function (r) {
-      var campo = form.elements[r.nome];
-      var erro = $("#" + r.erro);
-      var ok = r.teste ? r.teste(campo.value) : campo.value.trim().length >= (r.min || 1);
-      campo.setAttribute("aria-invalid", ok ? "false" : "true");
-      erro.textContent = ok ? "" : r.msg;
-      if (!ok && !primeiro) primeiro = campo;
-    });
-    if (primeiro) primeiro.focus();
-    return !primeiro;
-  }
+  $(".itens").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-acao]");
+    if (!b) return;
+    var li = b.closest(".item");
+    var acao = b.dataset.acao;
+    if (acao === "add") voar($(".item-foto", li));
+    var fica = aplicar(acao, li.dataset.id);
+    var foco = acao === "add" ? "mais" : fica ? null : "add";
+    if (foco) $('[data-acao="' + foco + '"]', li).focus();
+  });
+  $(".itens").addEventListener("change", tratarQtd);
+
+  corpoLista.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-acao]");
+    if (!b) return;
+    var acao = b.dataset.acao;
+    if (acao === "ver-catalogo") {
+      fechar();
+      irPara("#catalogo");
+      return;
+    }
+    if (acao === "limpar") limparLista("Lista esvaziada.");
+    else if (aplicar(acao, b.closest(".lista-item").dataset.id)) return;
+    $("#lista .fechar").focus();
+  });
+  corpoLista.addEventListener("change", tratarQtd);
 
   function irPara(seletor) {
     var alvo = $(seletor);
@@ -330,95 +360,10 @@
     alvo.focus({ preventScroll: true });
   }
 
-  function marcarInvalida(campo) {
-    campo.classList.add("invalida");
-    setTimeout(function () { campo.classList.remove("invalida"); }, 2000);
-  }
-
-  function tratarQtd(e) {
-    var inp = e.target.closest("input.qtd");
-    if (!inp) return false;
-    var li = inp.closest("[data-id]");
-    var id = li.dataset.id;
-    var atual = lista[id] || 0;
-    var bruto = inp.value.trim();
-    var num = Number(bruto);
-    if (bruto === "" || isNaN(num) || num < 0) {
-      inp.value = atual;
-      marcarInvalida(inp);
-      anunciar("Quantidade inválida. Mantive " + atual + ".");
-      return true;
-    }
-    num = Math.floor(num);
-    if (num > 99) {
-      num = 99;
-      marcarInvalida(inp);
-      anunciar("O máximo é 99 por queijo.");
-    }
-    if (num === atual) { inp.value = atual; return true; }
-    definir(id, num);
-    return true;
-  }
-
-  $(".itens").addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-acao]");
-    if (!b) return;
-    var li = b.closest(".item");
-    var id = li.dataset.id;
-    var q = lista[id] || 0;
-    var a = b.dataset.acao;
-    if (a === "add") {
-      voar($(".item-foto", li));
-      definir(id, 1);
-      var novo = $('.item[data-id="' + id + '"] [data-acao="mais"]');
-      if (novo) novo.focus();
-    }
-    if (a === "mais") definir(id, q + 1);
-    if (a === "menos") {
-      definir(id, q - 1);
-      if (q - 1 <= 0) {
-        var add = $('.item[data-id="' + id + '"] [data-acao="add"]');
-        if (add) add.focus();
-      }
-    }
-  });
-  $(".itens").addEventListener("change", tratarQtd);
-
-  corpoLista.addEventListener("click", function (e) {
-    var b = e.target.closest("button[data-acao]");
-    if (!b) return;
-    var a = b.dataset.acao;
-    if (a === "ver-catalogo") {
-      fechar();
-      irPara("#catalogo");
-      return;
-    }
-    if (a === "limpar") {
-      limparLista();
-      $("#lista .fechar").focus();
-      return;
-    }
-    var li = b.closest(".lista-item");
-    var id = li.dataset.id;
-    var q = lista[id] || 0;
-    if (a === "mais") definir(id, q + 1);
-    if (a === "menos") definir(id, q - 1);
-    if (a === "remover") definir(id, 0);
-    if (a === "remover" || q - 1 <= 0 && a === "menos") $("#lista .fechar").focus();
-  });
-  corpoLista.addEventListener("change", tratarQtd);
-
-  function pulsar(el) {
-    el.classList.remove("pulo");
-    void el.offsetWidth;
-    el.classList.add("pulo");
-  }
-
   function voar(foto) {
     if (!anima) return;
     var de = foto.getBoundingClientRect();
-    var alvo = $(".cabecalho .contador");
-    var para = alvo.getBoundingClientRect();
+    var para = contadorCabecalho.getBoundingClientRect();
     if (!de.width || !para.width) return;
     var caixa = document.createElement("div");
     caixa.className = "voo";
@@ -441,23 +386,19 @@
       { transform: "translate(" + dx + "px," + dy + "px) scale(" + fim + ")", opacity: 0.4 }
     ], { duration: 750, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" }).onfinish = function () {
       caixa.remove();
-      pulsar(alvo);
-      pulsar($(".cabecalho .btn-lista"));
+      pulsar(contadorCabecalho);
+      pulsar(botaoCabecalho);
     };
   }
 
   function abrir() {
     avisoLista.textContent = "";
     esconderToast();
-    if (typeof dlg.showModal === "function") {
-      if (!dlg.open) dlg.showModal();
-      document.body.style.overflow = "hidden";
-      if (anima) $$(".lista-item[data-id]", corpoLista).forEach(function (li, i) {
-        li.animate([{ opacity: 0, transform: "translateX(28px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 140 + i * 60, easing: curva, fill: "backwards" });
-      });
-    } else {
-      window.location.hash = "#catalogo";
-    }
+    if (!dlg.open) dlg.showModal();
+    document.body.style.overflow = "hidden";
+    if (anima) $$(".lista-item[data-id]", corpoLista).forEach(function (li, i) {
+      li.animate([{ opacity: 0, transform: "translateX(28px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 140 + i * 60, easing: curva, fill: "backwards" });
+    });
   }
 
   function fechar() {
@@ -467,10 +408,7 @@
   var origemClique = null;
   dlg.addEventListener("close", function () {
     document.body.style.overflow = "";
-    if (document.activeElement === document.body || document.activeElement === null) {
-      var alvo = $(".cabecalho .btn-lista");
-      if (alvo) alvo.focus();
-    }
+    if (document.activeElement === document.body || document.activeElement === null) botaoCabecalho.focus();
   });
   dlg.addEventListener("pointerdown", function (e) { origemClique = e.target; });
   dlg.addEventListener("click", function (e) {
@@ -480,118 +418,160 @@
   $$("[data-abrir-lista]").forEach(function (b) { b.addEventListener("click", abrir); });
   $$("[data-fechar-lista]").forEach(function (b) { b.addEventListener("click", fechar); });
 
-  $("#lista-form").addEventListener("submit", function (e) {
-    e.preventDefault();
-    var f = e.target;
-    if (nQueijos() === 0) return;
-    var ok = validar(f, [
-      { nome: "responsavel", erro: "erro-resp", msg: "Informe o seu nome." }
-    ]);
-    if (!ok) return;
-    var url = abrirWa(mensagemLista());
-    avisoLista.innerHTML = 'Abrimos o WhatsApp com a sua lista. Se não abriu, <a href="' + url + '" target="_blank" rel="noopener">toque aqui</a>.';
+  function telefoneValido(v) {
+    var d = v.replace(/\D/g, "");
+    return d.length >= 10 && d.length <= 13;
+  }
+
+  function formatarTelefone(v) {
+    var d = v.replace(/\D/g, "");
+    if (d.length > 11 && d.indexOf("55") === 0) d = d.slice(2);
+    if (d.length < 10 || d.length > 11) return v;
+    return "(" + d.slice(0, 2) + ") " + d.slice(2, d.length - 4) + "-" + d.slice(-4);
+  }
+
+  function preenchido(v) {
+    return v.trim().length > 0;
+  }
+
+  var NOME = { teste: preenchido, msg: "Informe o seu nome." };
+  var REGRAS = {
+    "c-nome": NOME,
+    "c-fone": { teste: telefoneValido, msg: "Informe o WhatsApp com DDD, por exemplo 11 91234-5678." },
+    "l-resp": NOME
+  };
+
+  function marcar(campo, ok) {
+    campo.setAttribute("aria-invalid", ok ? "false" : "true");
+    document.getElementById(campo.getAttribute("aria-describedby")).textContent = ok ? "" : REGRAS[campo.id].msg;
+  }
+
+  function validar(form) {
+    var primeiro = null;
+    $$("input", form).filter(function (c) { return REGRAS[c.id]; }).forEach(function (campo) {
+      var ok = REGRAS[campo.id].teste(campo.value);
+      marcar(campo, ok);
+      if (!ok && !primeiro) primeiro = campo;
+    });
+    if (primeiro) primeiro.focus();
+    return !primeiro;
+  }
+
+  document.addEventListener("input", function (e) {
+    var c = e.target;
+    if (REGRAS[c.id] && c.getAttribute("aria-invalid") === "true" && REGRAS[c.id].teste(c.value)) marcar(c, true);
   });
 
-  var busca = $("#busca");
-  var contagem = $("#contagem");
-  var vazioFiltro = $("#sem-resultado");
+  var campoFone = $("#c-fone");
+  campoFone.addEventListener("blur", function () {
+    if (!preenchido(campoFone.value)) return;
+    var ok = telefoneValido(campoFone.value);
+    if (ok) campoFone.value = formatarTelefone(campoFone.value);
+    marcar(campoFone, ok);
+  });
 
-  function normalizar(t) {
-    return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  }
-
-  function filtrar() {
-    var q = normalizar(busca.value.trim());
-    var n = 0;
-    $$(".item").forEach(function (li) {
-      var mostra = !q || li.dataset.busca.indexOf(q) !== -1;
-      li.hidden = !mostra;
-      if (mostra) n++;
+  var contato = {};
+  try {
+    var salvo = JSON.parse(localStorage.getItem(CHAVE_CONTATO));
+    if (salvo && typeof salvo === "object" && !Array.isArray(salvo)) contato = salvo;
+  } catch (e) {}
+  $$("[data-contato]").forEach(function (campo) {
+    var chave = campo.dataset.contato;
+    if (typeof contato[chave] === "string") campo.value = contato[chave];
+    campo.addEventListener("input", function () {
+      $$('[data-contato="' + chave + '"]').forEach(function (outro) { if (outro !== campo) outro.value = campo.value; });
+      contato[chave] = campo.value;
+      try { localStorage.setItem(CHAVE_CONTATO, JSON.stringify(contato)); } catch (e) {}
     });
-    contagem.textContent = q ? "Mostrando " + n + " de " + totalProdutos + " queijos" : totalProdutos + " queijos";
-    vazioFiltro.hidden = n !== 0;
+  });
+
+  function assinatura() {
+    return "Enviado pelo site " + C.dominio.replace("https://", "").replace(/\/$/, "");
   }
 
-  busca.addEventListener("input", filtrar);
-  busca.addEventListener("keydown", function (e) { if (e.key === "Enter") busca.blur(); });
+  function valor(form, nome) {
+    return form.elements[nome].value.trim();
+  }
+
+  function linha(rotulo, texto) {
+    return texto ? [rotulo + texto] : [];
+  }
+
+  function mensagemLista(f) {
+    return ["Olá, NSP! Quero preço e prazo de entrega destes itens:", linhasItens().join("\n"), ""].concat(
+      linha("Estabelecimento: ", valor(f, "estabelecimento")),
+      "Responsável: " + valor(f, "responsavel"),
+      linha("Entrega em: ", valor(f, "entrega")),
+      linha("Sobre as quantidades: ", valor(f, "obs")),
+      "Por favor, confirmem o peso e a embalagem de cada item.", "", assinatura()
+    ).join("\n");
+  }
+
+  function textoCotacao(f) {
+    var estab = valor(f, "estab");
+    return ["Olá, NSP! Meu nome é " + valor(f, "nome") + (estab ? ", do estabelecimento " + estab : "") + "."].concat(
+      linha("Entrega em: ", valor(f, "entrega")),
+      linha("", valor(f, "mensagem")),
+      "Meu WhatsApp: " + valor(f, "whatsapp"), "", assinatura()
+    ).join("\n");
+  }
+
+  $("#lista-form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (nQueijos() === 0 || !validar(e.target)) return;
+    avisarAberto(avisoLista, "lista", abrirWa(mensagemLista(e.target)));
+  });
 
   var formCot = $("#form-cotacao");
   var avisoCot = $("#aviso-cotacao");
 
-  function validarCotacao() {
-    return validar(formCot, [
-      { nome: "nome", erro: "erro-nome", msg: "Informe o seu nome." },
-      { nome: "whatsapp", erro: "erro-fone", msg: "Informe o WhatsApp com DDD, por exemplo 11 91234-5678.", teste: telefoneValido }
-    ]);
-  }
-
-  function textoCotacao() {
-    var f = formCot;
-    var partes = [
-      "Olá, NSP! Meu nome é " + f.nome.value.trim() + (f.estab.value.trim() ? ", do estabelecimento " + f.estab.value.trim() : "") + "."
-    ];
-    if (f.entrega.value.trim()) partes.push("Entrega em: " + f.entrega.value.trim());
-    if (f.mensagem.value.trim()) partes.push(f.mensagem.value.trim());
-    partes.push("Meu WhatsApp: " + f.whatsapp.value.trim(), "", "Enviado pelo site " + dominio());
-    return partes.join("\n");
-  }
-
   formCot.addEventListener("submit", function (e) {
     e.preventDefault();
-    if (!validarCotacao()) return;
+    if (!validar(formCot)) return;
     if (/\.github\.io$/.test(location.hostname)) {
-      var destino = linkWa(textoCotacao());
-      window.open(destino, "_blank", "noopener");
-      avisoCot.className = "nota sucesso";
-      avisoCot.innerHTML = 'Abrimos o WhatsApp com a sua mensagem. Se não abriu, <a href="' + destino + '" target="_blank" rel="noopener">toque aqui</a>.';
+      avisarAberto(avisoCot, "mensagem", abrirWa(textoCotacao(formCot)));
       return;
     }
     var corpo = new URLSearchParams(new FormData(formCot));
-    corpo.set("form-name", "cotacao");
     var botao = $('button[type="submit"]', formCot);
     botao.disabled = true;
-    avisoCot.className = "nota";
-    avisoCot.textContent = "Enviando...";
+    avisar(avisoCot, "", "Enviando...");
     fetch("/", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: corpo.toString()
     }).then(function (r) {
       if (!r.ok) throw new Error("falha");
-      avisoCot.className = "nota sucesso";
-      avisoCot.textContent = "Pedido de cotação enviado. A equipe responde pelo WhatsApp informado.";
+      avisar(avisoCot, "sucesso", selo() + "Pedido de cotação enviado.<br>A equipe responde pelo WhatsApp informado.");
       formCot.reset();
       limparLista("Lista esvaziada depois do envio.");
-      pintarItensForm();
     }).catch(function () {
-      var url = linkWa(textoCotacao());
-      avisoCot.className = "nota falha";
-      avisoCot.innerHTML = 'Não foi possível enviar agora. Seus dados continuam aqui. <a href="' + url + '" target="_blank" rel="noopener">Envie pelo WhatsApp</a>.';
+      avisar(avisoCot, "falha", "Não foi possível enviar agora. Seus dados continuam aqui. " + linkNovaAba(linkWa(textoCotacao(formCot)), "Envie pelo WhatsApp") + ".");
     }).then(function () { botao.disabled = false; });
   });
 
-  var pares = [["l-estab", "c-estab", "estab"], ["l-resp", "c-nome", "nome"], ["l-entrega", "c-entrega", "entrega"]];
-  var contato = {};
-  try {
-    var salvo = JSON.parse(localStorage.getItem(CHAVE_CONTATO));
-    if (salvo && typeof salvo === "object" && !Array.isArray(salvo)) contato = salvo;
-  } catch (e) {}
-  pares.forEach(function (p) {
-    var a = document.getElementById(p[0]);
-    var b = document.getElementById(p[1]);
-    if (typeof contato[p[2]] === "string") { a.value = contato[p[2]]; b.value = contato[p[2]]; }
-    [a, b].forEach(function (campo) {
-      campo.addEventListener("input", function () {
-        var outro = campo === a ? b : a;
-        outro.value = campo.value;
-        contato[p[2]] = campo.value;
-        try { localStorage.setItem(CHAVE_CONTATO, JSON.stringify(contato)); } catch (e) {}
-      });
+  var busca = $("#busca");
+  var contagem = $("#contagem");
+  var vazioFiltro = $("#sem-resultado");
+
+  function filtrar() {
+    var q = normalizar(busca.value.trim());
+    var n = 0;
+    itens.forEach(function (li) {
+      var mostra = !q || produtos[li.dataset.id].busca.indexOf(q) !== -1;
+      li.hidden = !mostra;
+      if (mostra) n++;
     });
-  });
+    contagem.textContent = q ? "Mostrando " + n + " de " + rotuloQueijos(itens.length) : rotuloQueijos(itens.length);
+    vazioFiltro.hidden = n !== 0;
+  }
+
+  busca.addEventListener("input", filtrar);
+  busca.addEventListener("keydown", function (e) { if (e.key === "Enter") busca.blur(); });
 
   var menu = $("#btn-menu");
   var nav = $("#nav");
+  var linksMenu = $$("a", nav);
   function fecharMenu() {
     nav.classList.remove("aberto");
     menu.setAttribute("aria-expanded", "false");
@@ -600,65 +580,94 @@
     var aberto = nav.classList.toggle("aberto");
     menu.setAttribute("aria-expanded", aberto ? "true" : "false");
   });
-  $$("a", nav).forEach(function (a) { a.addEventListener("click", fecharMenu); });
+  linksMenu.forEach(function (a) { a.addEventListener("click", fecharMenu); });
   document.addEventListener("click", function (e) {
     if (nav.classList.contains("aberto") && !nav.contains(e.target) && !menu.contains(e.target)) fecharMenu();
   });
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && nav.classList.contains("aberto")) { fecharMenu(); menu.focus(); }
   });
-  document.addEventListener("input", function (e) {
-    var c = e.target;
-    if (!c.getAttribute || c.getAttribute("aria-invalid") !== "true") return;
-    var ok = c.type === "tel" ? telefoneValido(c.value) : c.value.trim().length > 0;
-    if (ok) {
-      c.setAttribute("aria-invalid", "false");
-      var er = document.getElementById(c.getAttribute("aria-describedby"));
-      if (er) er.textContent = "";
-    }
-  });
-  window.addEventListener("resize", function () { if (window.innerWidth >= 960) fecharMenu(); progressoPassos(); });
+  window.addEventListener("resize", function () { if (!menu.offsetParent) fecharMenu(); progressoPassos(); });
 
-  var secoes = ["catalogo", "nsp", "duvidas", "contato"];
-  if ("IntersectionObserver" in window) {
-    var visiveis = {};
-    var obs = new IntersectionObserver(function (itens) {
-      itens.forEach(function (i) { visiveis[i.target.id] = i.isIntersecting; });
-      var atual = null;
-      secoes.forEach(function (id) { if (visiveis[id]) atual = id; });
-      $$("a", nav).forEach(function (a) {
-        if (a.getAttribute("href") === "#" + atual) a.setAttribute("aria-current", "true");
-        else a.removeAttribute("aria-current");
-      });
-    }, { rootMargin: "-45% 0px -50% 0px" });
-    secoes.forEach(function (id) { var el = document.getElementById(id); if (el) obs.observe(el); });
+  var secoes = linksMenu.map(function (a) { return $(a.getAttribute("href")); });
+  var visiveis = {};
+  var observarSecoes = new IntersectionObserver(function (entradas) {
+    entradas.forEach(function (i) { visiveis[i.target.id] = i.isIntersecting; });
+    var atual = null;
+    secoes.forEach(function (s) { if (visiveis[s.id]) atual = s.id; });
+    linksMenu.forEach(function (a) {
+      if (a.getAttribute("href") === "#" + atual) a.setAttribute("aria-current", "true");
+      else a.removeAttribute("aria-current");
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  secoes.forEach(function (s) { observarSecoes.observe(s); });
+
+  var barra = $(".barra-mobile");
+  var topo = $("#topo");
+  var secaoContato = $("#contato");
+  var heroVisivel = false;
+  var noContato = false;
+  var digitando = false;
+  var timerDigitando = null;
+
+  function atualizarBarra() {
+    barra.classList.toggle("escondida", digitando || noContato || (heroVisivel && nQueijos() === 0));
   }
 
-  var topoBtn = $("#topo-btn");
-  var cabecalho = $("#cabecalho");
-  var passos = $("#passos");
-  var ticking = false;
-  var ultimoY = window.scrollY;
-  var noContato = false;
+  function campoDeTexto(el) {
+    return el.matches("input:not(.qtd), textarea") && !dlg.contains(el);
+  }
+
   function verContato() {
-    var chegou = $("#contato").getBoundingClientRect().top < window.innerHeight * 0.6;
+    var chegou = secaoContato.getBoundingClientRect().top < window.innerHeight * 0.6;
     if (chegou === noContato) return;
     noContato = chegou;
     atualizarBarra();
   }
+
+  new IntersectionObserver(function (e) {
+    heroVisivel = e[e.length - 1].intersectionRatio > 0.5;
+    atualizarBarra();
+  }, { threshold: [0, 0.5, 1] }).observe(topo);
+
+  document.addEventListener("focusin", function (e) {
+    if (!campoDeTexto(e.target)) return;
+    clearTimeout(timerDigitando);
+    digitando = true;
+    atualizarBarra();
+  });
+  document.addEventListener("focusout", function () {
+    if (!digitando) return;
+    timerDigitando = setTimeout(function () { digitando = false; atualizarBarra(); }, 250);
+  });
+
+  var alturaVisivel = window.visualViewport.height;
+  window.visualViewport.addEventListener("resize", function () {
+    var altura = window.visualViewport.height;
+    if (altura - alturaVisivel > 150) digitando = false;
+    if (alturaVisivel - altura > 150 && campoDeTexto(document.activeElement)) digitando = true;
+    alturaVisivel = altura;
+    atualizarBarra();
+  });
+
+  var passos = $("#passos");
   function progressoPassos() {
-    if (!passos) return;
-    var itens = $$("li", passos);
-    var inicio = itens[0].offsetTop;
-    var trecho = itens[itens.length - 1].offsetTop - inicio;
+    var lis = $$("li", passos);
+    var inicio = lis[0].offsetTop;
+    var trecho = lis[lis.length - 1].offsetTop - inicio;
     var r = passos.getBoundingClientRect();
-    var p = reduzido ? 1 : Math.max(0, Math.min(1, (window.innerHeight * 0.75 - r.top - 22) / trecho));
+    var p = !anima ? 1 : Math.max(0, Math.min(1, (window.innerHeight * 0.75 - r.top - 22) / trecho));
     passos.style.setProperty("--trecho", trecho + "px");
     passos.style.setProperty("--p", p.toFixed(3));
-    itens.forEach(function (li) {
+    lis.forEach(function (li) {
       li.classList.toggle("feito", p > 0 && p * trecho >= li.offsetTop - inicio - 1);
     });
   }
+
+  var topoBtn = $("#topo-btn");
+  var cabecalho = $("#cabecalho");
+  var ticking = false;
+  var ultimoY = window.scrollY;
   function aoRolar() {
     ticking = false;
     var y = window.scrollY;
@@ -677,12 +686,7 @@
     topoBtn.hidden = true;
   });
 
-  var trilho = $("#marquee");
-  if (trilho) {
-    var copia = $$(".trilha", trilho)[1].cloneNode(true);
-    trilho.appendChild(copia);
-    var barra = $(".marquee-barra");
-    var polegar = $("span", barra);
+  function carrossel(trilho) {
     var posicao = 0;
     var volta = 0;
     var ultimo = 0;
@@ -691,23 +695,37 @@
     var pausaAte = 0;
     var naTela = false;
     var tocando = false;
-    var timerBarra = null;
-    var medir = function () {
-      var nova = $$(".trilha", trilho)[0].offsetWidth;
+    var sobre = false;
+    function medir() {
+      var nova = $(".trilha", trilho).offsetWidth;
       if (!nova || nova === volta) return;
       volta = nova;
       posicao = volta;
       trilho.scrollLeft = volta;
-    };
-    var mostrarBarra = function () {
-      barra.classList.add("visivel");
-      clearTimeout(timerBarra);
-      timerBarra = setTimeout(function () { barra.classList.remove("visivel"); }, 1400);
-    };
-    var mexer = function () {
+    }
+    function mexer() {
       pausaAte = Date.now() + 900;
-      mostrarBarra();
-    };
+    }
+    function soltar() {
+      origemX = null;
+      trilho.classList.remove("arrastando");
+    }
+    function largar() {
+      tocando = false;
+    }
+    function andar(agora) {
+      if (!naTela) return;
+      var dt = Math.max(0, Math.min(agora - ultimo, 50));
+      ultimo = agora;
+      if (sobre || tocando || origemX !== null || Date.now() < pausaAte || trilho.matches(":focus-visible")) {
+        posicao = trilho.scrollLeft;
+      } else {
+        if (Math.abs(trilho.scrollLeft - posicao) > 2) posicao = trilho.scrollLeft;
+        posicao += dt * 0.035;
+        trilho.scrollLeft = posicao;
+      }
+      window.requestAnimationFrame(andar);
+    }
     trilho.addEventListener("scroll", function () {
       if (!volta) return;
       var x = trilho.scrollLeft;
@@ -717,8 +735,6 @@
         posicao += salto;
         origemScroll += salto;
       }
-      polegar.style.transform = "translateX(" + (((trilho.scrollLeft % volta) / volta) * 233).toFixed(1) + "%)";
-      if (Date.now() < pausaAte) mostrarBarra();
     }, { passive: true });
     trilho.addEventListener("pointerdown", function (e) {
       if (e.pointerType !== "mouse" || e.button !== 0) return;
@@ -734,16 +750,13 @@
       mexer();
       trilho.scrollLeft = origemScroll - d;
     });
-    var soltar = function () {
-      origemX = null;
-      trilho.classList.remove("arrastando");
-    };
     trilho.addEventListener("pointerup", soltar);
     trilho.addEventListener("pointercancel", soltar);
+    trilho.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse") sobre = true; });
+    trilho.addEventListener("pointerleave", function () { sobre = false; });
     trilho.addEventListener("dragstart", function (e) { e.preventDefault(); });
     trilho.addEventListener("touchstart", function () { tocando = true; }, { passive: true });
     trilho.addEventListener("touchmove", mexer, { passive: true });
-    var largar = function () { tocando = false; };
     trilho.addEventListener("touchend", largar, { passive: true });
     trilho.addEventListener("touchcancel", largar, { passive: true });
     trilho.addEventListener("wheel", mexer, { passive: true });
@@ -751,92 +764,36 @@
     window.addEventListener("resize", medir);
     window.addEventListener("load", medir);
     medir();
-    if (!reduzido && "IntersectionObserver" in window) {
-      var andar = function (agora) {
-        if (!naTela) return;
-        var dt = Math.max(0, Math.min(agora - ultimo, 50));
-        ultimo = agora;
-        if (tocando || origemX !== null || Date.now() < pausaAte || trilho.matches(":focus-visible")) {
-          posicao = trilho.scrollLeft;
-        } else {
-          if (Math.abs(trilho.scrollLeft - posicao) > 2) posicao = trilho.scrollLeft;
-          posicao += dt * 0.035;
-          trilho.scrollLeft = posicao;
-        }
-        window.requestAnimationFrame(andar);
-      };
-      new IntersectionObserver(function (e) {
-        var antes = naTela;
-        naTela = e[e.length - 1].isIntersecting;
-        if (naTela && !antes) {
-          medir();
-          ultimo = performance.now();
-          window.requestAnimationFrame(andar);
-        }
-      }).observe(trilho);
-    }
-  }
-
-  $$("[data-ano]").forEach(function (s) { s.textContent = new Date().getFullYear(); });
-
-  filtrar();
-  pintar();
-  topoBtn.hidden = true;
-  progressoPassos();
-  verContato();
-  function atualizarBarra() {
-    barraEl.classList.toggle("escondida", digitando || noContato || (heroVisivel && nQueijos() === 0));
-  }
-
-  if ("IntersectionObserver" in window) {
+    if (!anima) return;
     new IntersectionObserver(function (e) {
-      heroVisivel = e[e.length - 1].intersectionRatio > 0.5;
-      atualizarBarra();
-    }, { threshold: [0, 0.5, 1] }).observe($("#topo"));
+      var antes = naTela;
+      naTela = e[e.length - 1].isIntersecting;
+      if (naTela && !antes) {
+        medir();
+        ultimo = performance.now();
+        window.requestAnimationFrame(andar);
+      }
+    }).observe(trilho);
   }
 
-  document.addEventListener("focusin", function (e) {
-    if (!e.target.matches("input:not(.qtd), textarea") || dlg.contains(e.target)) return;
-    clearTimeout(timerDigitando);
-    digitando = true;
-    atualizarBarra();
-  });
-  document.addEventListener("focusout", function () {
-    if (!digitando) return;
-    timerDigitando = setTimeout(function () { digitando = false; atualizarBarra(); }, 250);
-  });
-
-  if (window.visualViewport) {
-    var alturaVisivel = window.visualViewport.height;
-    window.visualViewport.addEventListener("resize", function () {
-      var altura = window.visualViewport.height;
-      var campo = document.activeElement;
-      if (altura - alturaVisivel > 150) digitando = false;
-      if (alturaVisivel - altura > 150 && campo.matches("input:not(.qtd), textarea") && !dlg.contains(campo)) digitando = true;
-      alturaVisivel = altura;
-      atualizarBarra();
-    });
-  }
-
-  if (anima && "IntersectionObserver" in window) {
-    var entrada = new IntersectionObserver(function (itens) {
-      itens.filter(function (i) { return i.isIntersecting; }).forEach(function (i, n) {
+  function revelarCartoes() {
+    var entrada = new IntersectionObserver(function (entradas) {
+      entradas.filter(function (i) { return i.isIntersecting; }).forEach(function (i, n) {
         entrada.unobserve(i.target);
         i.target.classList.remove("espera");
         i.target.animate([{ opacity: 0, transform: "translateY(28px)" }, { opacity: 1, transform: "none" }], { duration: 520, delay: n * 90, easing: curva, fill: "backwards" });
       });
     }, { rootMargin: "0px 0px -8% 0px" });
-    $$(".item").forEach(function (li) {
+    itens.forEach(function (li) {
       li.classList.add("espera");
       entrada.observe(li);
     });
   }
 
-  $$(".faq details").forEach(function (d) {
+  function deslizarPergunta(d) {
     var resumo = $("summary", d);
     var corrente = null;
     resumo.addEventListener("click", function (e) {
-      if (!anima) return;
       e.preventDefault();
       var abrindo = !d.open || d.classList.contains("fechando");
       var de = d.offsetHeight;
@@ -853,5 +810,16 @@
         corrente = null;
       };
     });
-  });
+  }
+
+  $$("[data-ano]").forEach(function (s) { s.textContent = new Date().getFullYear(); });
+  carrossel($("#marquee"));
+  filtrar();
+  pintar();
+  progressoPassos();
+  verContato();
+  if (anima) {
+    revelarCartoes();
+    $$(".faq details").forEach(deslizarPergunta);
+  }
 })();
