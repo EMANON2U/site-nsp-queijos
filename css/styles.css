@@ -392,28 +392,16 @@ dialog.lista[open]::backdrop{opacity:1}
 .pagina-404 .queijo-404{width:190px;height:160px;object-fit:contain;margin:0 auto var(--s4)}
 
 .abertura{display:none}
-.abrir .abertura{display:grid;place-items:center;position:fixed;inset:0;z-index:999;overflow:hidden;background:var(--amarelo);cursor:pointer;transition:background-color .28s ease .3s}
-.abrir.saindo .abertura{background-color:transparent;pointer-events:none}
-.abrir .cabecalho .marca img{opacity:0}
-.abertura .ab-nome{width:min(78vw,440px);overflow:visible;transform-origin:0 0}
+.abrir .abertura{display:grid;place-items:center;position:fixed;inset:0;z-index:999;overflow:hidden;background:var(--amarelo);cursor:pointer;transition:transform .7s cubic-bezier(.76,0,.24,1)}
+.abrir.saindo .abertura{transform:translateY(-101%);pointer-events:none}
+.abertura .ab-nome{width:min(78vw,440px);overflow:visible}
 .ab-queijo{transform-box:fill-box;transform-origin:50% 100%;animation:ab-cai .55s cubic-bezier(.3,.6,.3,1) both}
-.ab-letras{animation:ab-entra .35s cubic-bezier(.2,.8,.3,1) .22s both}
-.ab-t{fill:none;stroke:var(--branco);stroke-width:78;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2;stroke-dashoffset:1.02;animation:ab-risca cubic-bezier(.4,.1,.6,.9) both}
-.ab-pingo{fill:var(--branco);transform-box:fill-box;transform-origin:center;animation:ab-pinga .22s cubic-bezier(.3,1.8,.5,1) both}
-.ab-tudo{animation:ab-surge .12s ease 2.02s both}
-.ab-t1{animation-delay:.45s;animation-duration:.15s}
-.ab-t2{animation-delay:.6s;animation-duration:.09s}
-.ab-t3{animation-delay:.69s;animation-duration:.06s}
-.ab-t4{animation-delay:.74s;animation-duration:.11s}
-.ab-t5{animation-delay:.86s;animation-duration:.07s}
-.ab-t6{animation-delay:.93s;animation-duration:.18s}
-.ab-t7{animation-delay:1.11s;animation-duration:.1s}
-.ab-t8{animation-delay:1.21s;animation-duration:.21s}
-.ab-t9{animation-delay:1.42s;animation-duration:.13s}
-.ab-t10{animation-delay:1.55s;animation-duration:.09s}
-.ab-t11{animation-delay:1.63s;animation-duration:.17s}
-.ab-p1{animation-delay:1.8s}
-.ab-p2{animation-delay:1.88s}
+.ab-letra{transform-box:fill-box;transform-origin:50% 100%;animation:ab-salta .42s cubic-bezier(.3,1.5,.5,1) both}
+.ab-t{fill:none;stroke:var(--branco);stroke-width:78;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2;animation-name:ab-risca,ab-surge;animation-fill-mode:both}
+.ab-ponto{transform-box:fill-box;transform-origin:center;animation:ab-pinga .18s cubic-bezier(.3,.7,.4,1) both}
+.ab-tudo{animation:ab-surge .2s ease both}
+.ab-furo{animation:ab-abre .18s cubic-bezier(.3,.7,.4,1) both}
+.ab-cheio{animation:ab-some .01s linear both}
 html:not(.js) .add,html:not(.js) .btn-lista,html:not(.js) .barra-mobile,html:not(.js) .topo-btn,html:not(.js) .item-acao,html:not(.js) .trilha[aria-hidden]{display:none}
 .js .nota-sem-js{display:none}
 .js .item.espera{opacity:0}
@@ -425,16 +413,18 @@ html:not(.js) .add,html:not(.js) .btn-lista,html:not(.js) .barra-mobile,html:not
 @keyframes aproximar{from{transform:scale(1)}to{transform:scale(1.12)}}
 @keyframes carimbo{from{opacity:0;transform:scale(.4) rotate(-24deg)}70%{transform:scale(1.1) rotate(4deg)}to{opacity:1;transform:none}}
 @keyframes ab-cai{0%{opacity:0;transform:translateY(-55%) rotate(-12deg)}55%{opacity:1;transform:translateY(0) rotate(0)}70%{transform:scale(1.1,.88)}85%{transform:scale(.97,1.04)}100%{opacity:1;transform:none}}
-@keyframes ab-entra{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
-@keyframes ab-pinga{from{transform:scale(0)}to{transform:scale(1)}}
-@keyframes ab-risca{to{stroke-dashoffset:0}}
+@keyframes ab-salta{from{opacity:0;transform:translateY(40%) scale(.8)}to{opacity:1;transform:none}}
+@keyframes ab-pinga{from{opacity:0;transform:translateY(-60%) scale(.5)}to{opacity:1;transform:none}}
+@keyframes ab-risca{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 @keyframes ab-surge{from{opacity:0}to{opacity:1}}
+@keyframes ab-abre{from{transform:scale(0)}to{transform:none}}
+@keyframes ab-some{to{opacity:0}}
 
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *,*::before,*::after{animation:none!important;transition:none!important}
   dialog.lista::backdrop{transition:none!important}
   .passos{--p:1!important}
-  .ab-t{stroke-dashoffset:0}
   .abertura .ab-nome{animation:ab-surge .3s ease both!important}
+  .ab-cheio{display:none}
 }
