@@ -316,13 +316,22 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (min-width:960px){.contato{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(40px,5vw,96px);align-items:start}}
 
 .rodape{background:var(--escuro);color:var(--sobre-escuro-2);padding-block:var(--s5) var(--s6);font-size:.95rem;border-top:1px solid var(--linha-escura)}
-.rodape .container{display:grid;gap:var(--s2)}
-.rodape-topo{display:flex;flex-wrap:wrap;gap:var(--s4) var(--s6);justify-content:space-between;align-items:center}
-.rodape-marca{width:min(290px,80%)}
-.rodape-redes{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s6)}
-.icone-so{display:inline-flex;text-decoration:none;align-items:center;justify-content:center;min-width:44px;min-height:44px;color:var(--amarelo);transition:color .18s var(--ease)}
-.icone-so:hover{color:var(--branco)}
-.icone-so .ic{width:24px;height:24px}
+.rodape .container{display:grid;grid-template-columns:2fr 1fr 1fr;gap:var(--s5);align-items:start}
+.rodape-marca{display:grid;justify-items:start;gap:var(--s3)}
+.rodape-marca img{width:min(290px,70vw)}
+.rodape-col{display:grid;justify-items:start}
+.rodape-col a{display:inline-flex;align-items:center;gap:var(--s2);min-height:44px;color:var(--sobre-escuro);text-decoration:none}
+.rodape-col a:hover{color:var(--branco);text-decoration:underline}
+.rodape-col .rodape-insta{color:var(--amarelo)}
+.rodape-insta .ic{width:22px;height:22px}
+.rodape-siga{display:none}
+@media (max-width:767px){
+  .rodape .container{grid-template-columns:1fr;justify-items:center;text-align:center}
+  .rodape-marca{justify-items:center}
+  .rodape nav,.rodape-col .rodape-so-largo{display:none}
+  .rodape-col .rodape-insta{min-height:48px;padding:0 var(--s5);border:2px solid var(--amarelo);border-radius:var(--raio-s);font-weight:600}
+  .rodape-siga{display:inline}
+}
 
 .barra-mobile{position:fixed;left:0;right:0;bottom:0;z-index:90;padding:var(--s2) 16px calc(var(--s2) + env(safe-area-inset-bottom));background:var(--escuro);border-top:1px solid var(--linha-escura);box-shadow:0 -10px 24px -16px rgba(15,13,11,.6);transition:transform .25s var(--ease)}
 .barra-mobile.escondida{transform:translateY(100%);box-shadow:none}
